@@ -703,6 +703,25 @@ class TTSProvider(TTSProviderBase):
         logger.bind(tag=TAG).debug(f"===>{tag_msg} header:{res.header.__dict__}")
         logger.bind(tag=TAG).debug(f"===>{tag_msg} optional:{res.optional.__dict__}")
 
+    def _configured_speech_rate(self):
+        try:
+            return int(float(self.audio_params.get("speech_rate", 0)))
+        except (TypeError, ValueError):
+            return 0
+
+    def _speech_rate(self, client_speed):
+        """speech_rate 取值 -50~100（-50 = 0.5 倍速，100 = 2 倍速）；client_speed 为 None 时用智控台配置。"""
+        if client_speed is None:
+            return self._configured_speech_rate()
+        return max(-50, min(100, round((client_speed - 1) * 100)))
+
+    def speed_status(self, client_speed):
+        return {
+            "supported": True,
+            "speed": round(1 + self._speech_rate(client_speed) / 100, 2),
+            "default": round(1 + self._configured_speech_rate() / 100, 2),
+        }
+
     def get_payload_bytes(
         self,
         uid="1234",
@@ -711,11 +730,15 @@ class TTSProvider(TTSProviderBase):
         speaker="",
         audio_format="pcm",
     ):
+        audio_params = {**self.audio_params, "format": audio_format}
+        client_speed = getattr(self.conn, "client_tts_speed", None)
+        if client_speed is not None:  # 客户端设了语速才覆盖，否则原样用智控台配置
+            audio_params["speech_rate"] = self._speech_rate(client_speed)
         # 构建 req_params
         req_params = {
             "text": text,
             "speaker": speaker,
-            "audio_params": {**self.audio_params, "format": audio_format},
+            "audio_params": audio_params,
             "additions": json.dumps(self.additions)
         }
         

@@ -107,6 +107,7 @@ class ConnectionHandler:
         self.client_abort = False
         self.client_is_speaking = False
         self.client_listen_mode = "auto"
+        self.client_tts_speed = None  # 客户端设的语速（倍速），None = 用 TTS 配置；见 core/utils/tts_speed.py
 
         # 线程任务相关
         self.loop = None  # 在 handle_connection 中获取运行中的事件循环

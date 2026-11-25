@@ -225,6 +225,10 @@ class TTSProviderBase(ABC):
     async def text_to_speak(self, text, output_file):
         pass
 
+    def speed_status(self, client_speed):
+        """按连接调语速的情况（倍速）：{"supported", "speed", "default"}。默认不支持，见 huoshan_double_stream。"""
+        return {"supported": False, "speed": None, "default": None}
+
     def audio_to_pcm_data_stream(
         self, audio_file_path, callback: Callable[[Any], Any] = None
     ):

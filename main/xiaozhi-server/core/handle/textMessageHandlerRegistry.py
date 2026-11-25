@@ -9,6 +9,7 @@ from core.handle.textHandler.directTtsMessageHandler import DirectTtsMessageHand
 from core.handle.textMessageHandler import TextMessageHandler
 from core.handle.textHandler.serverMessageHandler import ServerTextMessageHandler
 from core.handle.textHandler.pingMessageHandler import PingMessageHandler
+from core.handle.textHandler.ttsConfigMessageHandler import TtsConfigMessageHandler
 
 TAG = __name__
 
@@ -31,6 +32,7 @@ class TextMessageHandlerRegistry:
             ServerTextMessageHandler(),
             PingMessageHandler(),
             DirectTtsMessageHandler(),
+            TtsConfigMessageHandler(),
         ]
 
         for handler in handlers:

@@ -19,6 +19,7 @@ from core.utils.dialogue import Message
 from core.utils.util import audio_to_data
 from core.providers.tts.dto.dto import SentenceType
 from core.utils.wakeup_word import WakeupWordsConfig
+from core.utils.tts_speed import apply_client_tts
 from core.handle.sendAudioHandle import sendAudioMessage, send_tts_message
 from core.utils.util import remove_punctuation_and_length, opus_datas_to_wav_bytes
 from core.providers.tools.device_mcp import (
@@ -107,6 +108,10 @@ async def handleHelloMessage(conn, msg_json):
             asyncio.create_task(send_mcp_initialize_message(conn))
 
     await conn.websocket.send(json.dumps(conn.welcome_msg))
+    # 客户端语速（"tts": {"speed": 1.4}）：每次连接都会带上；有这个字段才回报 tts_config，老设备不受影响
+    tts = msg_json.get("tts")
+    if isinstance(tts, dict):
+        apply_client_tts(conn, tts)
 
 
 async def checkWakeupWords(conn, text):

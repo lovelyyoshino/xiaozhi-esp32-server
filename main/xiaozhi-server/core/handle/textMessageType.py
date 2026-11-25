@@ -11,3 +11,4 @@ class TextMessageType(Enum):
     SERVER = "server"
     PING = "ping"
     DIRECT_TTS = "direct_tts"  # 直接TTS播报，不经过LLM
+    TTS_CONFIG = "tts_config"  # 客户端调整本连接的语速
