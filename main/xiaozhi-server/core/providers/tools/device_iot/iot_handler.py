@@ -61,6 +61,15 @@ async def handleIotDescriptors(conn, descriptors):
         conn.func_handler.current_support_functions()
 
 
+def _is_number(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _same_type(new, old):
+    """number 属性初始值是 0（int），设备常报 1.35 这类小数：int / float 互通，bool 不算数字。"""
+    return (_is_number(new) and _is_number(old)) or type(new) == type(old)
+
+
 async def handleIotStatus(conn, states):
     """处理物联网状态"""
     for state in states:
@@ -69,7 +78,7 @@ async def handleIotStatus(conn, states):
                 for property_item in value.properties:
                     for k, v in state["state"].items():
                         if property_item["name"] == k:
-                            if type(v) != type(property_item["value"]):
+                            if not _same_type(v, property_item["value"]):
                                 logger.bind(tag=TAG).error(
                                     f"属性{property_item['name']}的值类型不匹配"
                                 )
