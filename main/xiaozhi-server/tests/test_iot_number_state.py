@@ -14,6 +14,8 @@
 import asyncio
 import importlib
 import sys
+import threading
+import time
 from types import ModuleType, SimpleNamespace
 from unittest.mock import Mock
 
@@ -67,3 +69,30 @@ def test_boolean_property_rejects_numbers(iot):
     conn = device(iot, "boolean")
     assert report(iot, conn, 1) is False
     assert report(iot, conn, True) is True
+
+
+def test_states_before_descriptors_wait_for_them(iot):
+    """连接时描述符和完整状态一起到；描述符要等组件初始化完才登记，状态先处理就会对不上设备被丢掉。"""
+    registered = device(iot, "number").iot_descriptors
+    conn = SimpleNamespace(iot_descriptors={}, stop_event=threading.Event())
+
+    async def scenario():
+        status = asyncio.create_task(iot.handleIotStatus(conn, [{"name": "SpeechRate", "state": {"speed": 1.4}}]))
+        await asyncio.sleep(0.3)
+        conn.iot_descriptors.update(registered)  # handleIotDescriptors 稍后才登记
+        await asyncio.wait_for(status, 2)
+
+    asyncio.run(scenario())
+    assert registered["SpeechRate"].properties[0]["value"] == 1.4
+
+
+@pytest.mark.parametrize("closed", [False, True])
+def test_states_give_up_without_descriptors(iot, monkeypatch, closed):
+    monkeypatch.setattr(iot, "STATUS_WAIT_S", 0.3)
+    conn = SimpleNamespace(iot_descriptors={}, stop_event=threading.Event())
+    if closed:
+        conn.stop_event.set()
+    started = time.monotonic()
+    asyncio.run(iot.handleIotStatus(conn, [{"name": "SpeechRate", "state": {"speed": 1.4}}]))
+    assert time.monotonic() - started < (0.1 if closed else 1.0)
+    assert conn.iot_descriptors == {}

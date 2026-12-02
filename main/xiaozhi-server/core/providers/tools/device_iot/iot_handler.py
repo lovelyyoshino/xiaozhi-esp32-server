@@ -1,6 +1,7 @@
 """IoT设备支持模块，提供IoT设备描述符和状态处理"""
 
 import asyncio
+import time
 from config.logger import setup_logging
 from .iot_descriptor import IotDescriptor
 
@@ -70,8 +71,22 @@ def _same_type(new, old):
     return (_is_number(new) and _is_number(old)) or type(new) == type(old)
 
 
+STATUS_WAIT_S = 6.0  # 比 handleIotDescriptors 等组件初始化的 5 秒略长
+
+
+async def _wait_for_descriptors(conn):
+    """连接时描述符和完整状态一起到，描述符要等组件初始化完才一次性登记；状态先处理就会对不上设备被丢掉。"""
+    deadline = time.monotonic() + STATUS_WAIT_S
+    stop_event = getattr(conn, "stop_event", None)
+    while not conn.iot_descriptors and time.monotonic() < deadline:
+        if stop_event is not None and stop_event.is_set():
+            return
+        await asyncio.sleep(0.2)
+
+
 async def handleIotStatus(conn, states):
     """处理物联网状态"""
+    await _wait_for_descriptors(conn)
     for state in states:
         for key, value in conn.iot_descriptors.items():
             if key == state["name"]:
